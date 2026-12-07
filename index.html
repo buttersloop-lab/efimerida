@@ -1,0 +1,31 @@
+<!doctype html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Αρχείο εφημερίδας Looper5</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fira+Sans+Extra+Condensed:wght@600;800;900&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#efede8;font-family:'Fira Sans Extra Condensed',Arial Narrow,sans-serif;color:#0f0f0f}
+.top{background:#0f0f0f;color:#fff;display:flex;align-items:center;gap:14px;padding:10px 18px;position:sticky;top:0;z-index:5}
+.top img{height:38px}.top b{font-size:26px;letter-spacing:.12em;font-weight:300;font-family:Arial,sans-serif}.top b i{font-style:normal;color:#78B4DC}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 16px 60px}
+.intro{background:#dfe9ef;border:1px solid #b9cfdc;border-radius:4px;padding:16px 18px;margin-bottom:26px}
+.intro h1{font-size:24px;font-weight:900;letter-spacing:.02em}.intro h1 span{color:#1F6C9C}
+.intro p{font:500 15px/1.4 Georgia,serif;margin-top:6px;color:#333}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:26px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+.card{text-decoration:none;color:inherit;display:block;transition:transform .15s}
+.card:hover{transform:translateY(-4px)}
+.lab{background:#0f0f0f;color:#fff;text-align:center;font-weight:800;font-size:15px;letter-spacing:.04em;padding:5px 4px;border-bottom:3px solid #E8731A}
+.cov{background:#fff;padding:8px;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.cov img{width:100%;display:block;aspect-ratio:210/297;object-fit:cover}
+.new{display:inline-block;background:#E8731A;color:#fff;font-size:12px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+</style></head><body>
+<div class="top"><img src="logo.png" alt=""><b>LOOPER<i>5</i></b></div>
+<div class="wrap">
+ <div class="intro"><h1>ΑΡΧΕΙΟ <span>ΕΦΗΜΕΡΙΔΑΣ LOOPER5</span></h1>
+ <p>Η εφημερίδα που γκρέμισε τον τραντελληνισμό. Κάθε Κυριακή, όλα τα φύλλα εδώ, για να τα ξεφυλλίζετε όποτε θέλετε.</p></div>
+ <div class="grid" id="g"></div>
+</div>
+<script src="issues.js"></script>
+<script>
+document.getElementById('g').innerHTML=ISSUES.map((x,i)=>`<a class="card" href="/${parseInt(x.n,10)}"><div class="lab">${x.title} · ${x.date}${i==0?'<span class="new">ΝΕΟ</span>':''}</div><div class="cov"><img loading="lazy" src="issues/${x.n}/p-01.jpg" alt="${x.title}"></div></a>`).join('');
+</script></body></html>
