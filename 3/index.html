@@ -1,0 +1,112 @@
+<!doctype html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Εφημερίδα Looper5</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;touch-action:pan-x pan-y pinch-zoom;background:#525659;font-family:Arial,sans-serif;color:#fff;user-select:none}
+#cnt{position:fixed;top:0;left:0;background:#3a3c3e;font:600 12px Arial;padding:4px 9px;z-index:9}
+#back{position:fixed;top:0;right:0;background:#0f0f0f;color:#fff;text-decoration:none;font:700 12px Arial;padding:5px 10px;z-index:9;border-bottom:2px solid #E8731A}
+#stage{position:absolute;inset:26px 60px 46px;display:flex;overflow:auto}
+#book{position:relative;perspective:2600px;margin:auto;flex:0 0 auto;transition:opacity .18s}
+.pg{position:absolute;top:0;width:50%;height:100%;background:#fff center/cover no-repeat}
+.pg.l{left:0;box-shadow:inset -18px 0 22px -18px rgba(0,0,0,.35)}
+.pg.r{right:0;box-shadow:inset 18px 0 22px -18px rgba(0,0,0,.35)}
+.pg.empty{background:transparent;box-shadow:none}
+#book.single .pg.r{width:100%}
+.leaf{position:absolute;top:0;width:50%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.4,.1,.2,1);z-index:5}
+.leaf.fwd{left:50%;transform-origin:left center}
+.leaf.bwd{left:0;transform-origin:right center}
+.leaf div{position:absolute;inset:0;background:#fff center/cover no-repeat;backface-visibility:hidden}
+.leaf .b{transform:rotateY(180deg)}
+.leaf .sh{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.25),rgba(0,0,0,0) 40%);pointer-events:none}
+.nav{position:fixed;top:50%;transform:translateY(-50%);font-size:44px;color:#fff;opacity:.85;cursor:pointer;padding:10px 14px;z-index:9;line-height:1}
+.nav:hover{opacity:1}.nav.dis{opacity:.2;cursor:default}
+#prev{left:4px}#next{right:4px}
+#first,#last{position:fixed;top:calc(50% + 48px);font-size:24px;cursor:pointer;opacity:.7;z-index:9;padding:4px 18px}
+#first{left:4px}#last{right:4px}
+#bar{position:fixed;bottom:0;left:0;right:0;height:40px;display:flex;align-items:center;justify-content:center;gap:22px;z-index:9}
+#bar button,#bar a{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;opacity:.85;text-decoration:none;line-height:1}
+#bar button:hover,#bar a:hover{opacity:1}#bar .off{opacity:.3}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:600 14px Arial;color:#ddd}
+</style></head><body>
+<div id="cnt">1 / 1</div><a id="back" href="/">◀ ΑΡΧΕΙΟ</a>
+<div id="stage"><div id="book"></div></div>
+<div class="nav" id="prev">‹</div><div class="nav" id="next">›</div>
+<div id="first">«</div><div id="last">»</div>
+<div id="bar">
+ <button id="zin" title="Μεγέθυνση">＋</button><button id="zout" title="Σμίκρυνση">－</button>
+ <button id="snd" title="Ήχος">🔊</button><button id="fs" title="Πλήρης οθόνη">⛶</button>
+ <a id="dl" title="Κατέβασμα PDF" download>⬇</a>
+</div>
+<div id="load">Φόρτωση…</div>
+<script src="/issues.js"></script>
+<script>
+const q=new URLSearchParams(location.search), pm=location.pathname.match(/\/(\d+)\/?$/), want=q.get('n')||(pm?String(pm[1]).padStart(2,'0'):ISSUES[0].n), I=ISSUES.find(x=>x.n==want)||ISSUES[0];
+document.title=I.title+' · '+I.date; document.getElementById('dl').href='/'+I.pdf;
+const N=I.pages, src=i=>`/issues/${I.n}/p-${String(i).padStart(2,'0')}.jpg`;
+const book=document.getElementById('book'), stage=document.getElementById('stage');
+let single=false, cur=1, zoom=1, busy=false, sound=true;
+// προφόρτωση
+let ld=0; for(let i=1;i<=N;i++){const im=new Image();im.onload=im.onerror=()=>{if(++ld>=Math.min(N,4))document.getElementById('load').style.display='none'};im.src=src(i)}
+// σελίδες ανοίγματος: 1 μόνη της (εξώφυλλο δεξιά), μετά 2-3, 4-5…
+function spread(p){ if(single) return [null,p]; if(p<=1) return [null,1]; const l=p%2==0?p:p-1; return [l, l+1<=N?l+1:null]; }
+function bg(el,p){ if(p){el.style.backgroundImage=`url(${src(p)})`;el.classList.remove('empty')} else {el.style.backgroundImage='none';el.classList.add('empty')} }
+function layout(){
+  single = innerWidth < 760;
+  book.classList.toggle('single',single);
+  const W=stage.clientWidth, H=stage.clientHeight, r=210/297, pages=single?1:2;
+  let h=H, w=h*r*pages; if(w>W){w=W;h=w/(r*pages)}
+  w*=zoom; h*=zoom; book.style.width=w+'px'; book.style.height=h+'px';
+  render();
+}
+function render(){
+  book.innerHTML=''; const [l,r]=spread(cur);
+  if(!single){const L=document.createElement('div');L.className='pg l';bg(L,l);book.appendChild(L)}
+  const R=document.createElement('div');R.className='pg r';bg(R,r);book.appendChild(R);
+  if(!single){ if(!l&&r) R.style.right='25%'; if(l&&!r) book.querySelector('.pg.l').style.left='25%'; }   // εξώφυλλο/οπισθόφυλλο στο κέντρο
+  const shown=[l,r].filter(Boolean); document.getElementById('cnt').textContent=(shown.length>1?shown.join('-'):shown[0])+' / '+N;
+  document.getElementById('prev').classList.toggle('dis',cur<=1);
+  document.getElementById('next').classList.toggle('dis',(single?cur:Math.max(...shown))>=N);
+}
+function swoosh(){ if(!sound) return; try{const A=window._ac||(window._ac=new (window.AudioContext||window.webkitAudioContext)());
+  const len=A.sampleRate*.35, b=A.createBuffer(1,len,A.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<len;i++){const t=i/len; d[i]=(Math.random()*2-1)*Math.pow(1-t,2)*Math.sin(Math.PI*Math.min(1,t*4))*.35}
+  const s=A.createBufferSource(), f=A.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1800; f.Q.value=.6;
+  s.buffer=b; s.connect(f); f.connect(A.destination); s.start()}catch(e){} }
+function go(dir){
+  if(busy) return; const [l,r]=spread(cur);
+  let target = single ? cur+dir : (dir>0 ? (cur<=1?2:(l||1)+2) : (cur<=1?1:(l<=2?1:l-2)));
+  if(target<1||target>N||(!single&&dir>0&&(r==null||r>=N))) return;
+  busy=true; swoosh();
+  const [tl,tr]=spread(target), leaf=document.createElement('div');
+  if(single||!l||!r||!tl||!tr){ book.style.opacity=.15; setTimeout(()=>{cur=target;render();book.style.opacity=1;busy=false},180); return; }
+  if(dir>0){ leaf.className='leaf fwd'; leaf.innerHTML='<div class="f"></div><div class="b"></div><span class="sh"></span>';
+    bg(leaf.children[0],r); bg(leaf.children[1],tl); book.appendChild(leaf);
+    bg(book.querySelector('.pg.r'),tr);           // από κάτω φαίνεται ήδη η νέα δεξιά
+    requestAnimationFrame(()=>requestAnimationFrame(()=>leaf.style.transform='rotateY(-180deg)'));
+  } else { leaf.className='leaf bwd'; leaf.innerHTML='<div class="f"></div><div class="b"></div><span class="sh"></span>';
+    bg(leaf.children[0],l); bg(leaf.children[1],tr); book.appendChild(leaf);
+    bg(book.querySelector('.pg.l'),tl);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>leaf.style.transform='rotateY(180deg)'));
+  }
+  setTimeout(()=>{cur=target;render();busy=false},720);
+}
+document.getElementById('next').onclick=()=>go(1);
+document.getElementById('prev').onclick=()=>go(-1);
+document.getElementById('first').onclick=()=>{cur=1;render()};
+document.getElementById('last').onclick=()=>{cur=N;render()};
+document.getElementById('zin').onclick=()=>{zoom=Math.min(2.5,zoom+.25);layout()};
+document.getElementById('zout').onclick=()=>{zoom=Math.max(1,zoom-.25);layout()};
+document.getElementById('snd').onclick=e=>{sound=!sound;e.target.classList.toggle('off',!sound)};
+document.getElementById('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})};
+addEventListener('keydown',e=>{if(e.key=='ArrowRight')go(1);if(e.key=='ArrowLeft')go(-1)});
+// κλικ στη δεξιά/αριστερή σελίδα = γύρισμα, swipe στο κινητό
+// κλικ πάνω στη σελίδα γυρίζει φύλλο ΜΟΝΟ με ποντίκι (στο κινητό το άγγιγμα δεν αλλάζει σελίδα)
+book.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'||zoom>1)return;const r=book.getBoundingClientRect();go((e.clientX-r.left)/r.width>.5?1:-1)});
+// swipe με ένα δάχτυλο, μόνο όταν η σελίδα δεν είναι μεγεθυμένη (pinch ή κουμπί +)
+let sx=null,sy=null,multi=false;
+const pinched=()=>zoom>1||(window.visualViewport&&visualViewport.scale>1.05);
+stage.addEventListener('touchstart',e=>{if(e.touches.length>1){multi=true;sx=null;return}if(!multi){sx=e.touches[0].clientX;sy=e.touches[0].clientY}},{passive:true});
+stage.addEventListener('touchend',e=>{if(e.touches.length===0){const m=multi;multi=false;if(m||sx==null||pinched()){sx=null;return}
+  const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)go(dx<0?1:-1)}});
+addEventListener('resize',layout); layout();
+</script></body></html>
